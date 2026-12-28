@@ -58,7 +58,7 @@ renderJournal();initChart();loadHistory().then(connect).catch(e=>{$('connection'
 <script>
 (async function(){
  const el=id=>document.getElementById(id);
- const money=n=>'</html>+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+ const money=n=>String.fromCharCode(36)+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
  const compact=n=>Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n);
  const ema=(vals,period)=>{if(!vals.length)return NaN;const k=2/(period+1);let v=vals[0];for(let i=1;i<vals.length;i++)v=vals[i]*k+v*(1-k);return v};
  const set=(id,value,cls)=>{const x=el(id);if(x){x.textContent=value;if(cls)x.className=cls}};
