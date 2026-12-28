@@ -19,7 +19,7 @@
       <div class="topright"><div class="live"><span id="dot" class="dot"></span><span id="status">Connecting…</span></div><button class="btn" id="share">↗ Share view</button></div>
     </header>
     <section class="hero">
-      <div><div class="heroLabel">Bitcoin spot · BTC / USDT</div><div class="price" id="price">—</div><div class="change" id="updated">Waiting for live data</div></div>
+      <div><div class="heroLabel">Bitcoin spot · Kraken XBT / USD</div><div class="price" id="price">—</div><div class="change" id="updated">Waiting for live data</div></div>
       <div class="signal"><div class="heroLabel">Model probability · higher in 15 minutes</div><div class="sigrow"><strong id="prob">—</strong><span class="badge" id="direction">Waiting</span></div><div class="track"><i id="fill"></i></div><div class="tracklabels"><span>Lower</span><span>50% even</span><span>Higher</span></div></div>
     </section>
     <section class="grid">
@@ -32,7 +32,7 @@
       <div class="form"><input id="ticker" type="text" placeholder="Kalshi market ticker (example: KXBTC...)" autocomplete="off" spellcheck="false"><button class="btn" id="apply">Use this market</button></div>
       <div class="error" id="error"></div>
     </section>
-    <div class="notice"><b>Read-only estimate.</b> The model uses recent one-minute BTC candles with a simple momentum and volatility calculation. It is not trained or calibrated, and it places no orders. Confirm the market rules: YES should represent BTC finishing above its stated reference price. Data is supplied by Binance and Kalshi public endpoints.</div>
+    <div class="notice"><b>Read-only estimate.</b> The model uses recent one-minute BTC candles with a simple momentum and volatility calculation. It is not trained or calibrated, and it places no orders. Confirm the market rules: YES should represent BTC finishing above its stated reference price. Data is supplied by Kraken and Kalshi public endpoints.</div>
     <footer class="footer"><span>Auto-refresh every 15 seconds</span><span id="clock">—</span></footer>
   </main>
   <script>
@@ -46,9 +46,12 @@
     function pct(x,d=1){return (x*100).toFixed(d)+'%'}
     function money(x){return '$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
     async function model(){
-      const res=await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=90',{cache:'no-store'});
+      const res=await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1',{cache:'no-store'});
       if(!res.ok)throw new Error('BTC feed unavailable ('+res.status+')');
-      const rows=await res.json(), c=rows.map(r=>Number(r[4]));
+      const payload=await res.json();
+      if(payload.error&&payload.error.length)throw new Error('Kraken: '+payload.error.join(', '));
+      const rows=Object.entries(payload.result).find(([key,value])=>key!=='last'&&Array.isArray(value))?.[1]||[];
+      const c=rows.slice(-90).map(r=>Number(r[4]));
       if(c.length<61)throw new Error('Waiting for enough candle history');
       const ret=n=>Math.log(c.at(-1)/c.at(-1-n));
       let drift=.5*ret(5)/5+.3*ret(15)/15+.2*ret(60)/60;
