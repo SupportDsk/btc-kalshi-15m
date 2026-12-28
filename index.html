@@ -82,7 +82,7 @@ renderJournal();initChart();loadHistory().then(connect).catch(e=>{$('connection'
    const r=await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
    const d=await r.json(),change=Number(d.priceChangePercent);
    set('dayChange',(change>=0?'+':'')+change.toFixed(2)+'%',change>=0?'green':'red');
-   set('dayHigh',money(d.highPrice));set('dayLow',money(d.lowPrice));set('dayVolume','</html>+compact(Number(d.quoteVolume)));
+   set('dayHigh',money(d.highPrice));set('dayLow',money(d.lowPrice));set('dayVolume',String.fromCharCode(36)+compact(Number(d.quoteVolume)));
    set('marketUpdated','Updated '+new Date().toLocaleTimeString());
    set('marketContext','24h range: '+money(d.lowPrice)+' to '+money(d.highPrice)+'. Last price '+money(d.lastPrice)+'. Quote volume is approximate USDT turnover on Binance spot, not total BTC market volume.');
   }catch(e){set('marketUpdated','24h feed unavailable');set('marketContext','Could not load Binance 24-hour statistics: '+e.message+'. Live 1-minute candles may still be available.')}
