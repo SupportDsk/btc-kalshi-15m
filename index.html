@@ -97,7 +97,7 @@ renderJournal();initChart();loadHistory().then(connect).catch(e=>{$('connection'
 <script>
 (async function(){
  const byId=id=>document.getElementById(id);
- const cash=n=>'</html>+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+ const cash=n=>String.fromCharCode(36)+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
  const cents=x=>Number.isFinite(Number(x))?Math.round(Number(x)*100)+'¢':'—';
  const compact=n=>Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(Number(n)||0);
  function updateGap(m){
