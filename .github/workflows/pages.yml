@@ -2,6 +2,8 @@ name: Deploy BTC Signal Desk to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +21,40 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Fetch public Kalshi BTC 15-minute market snapshot
+        run: |
+          python - <<'PY'
+          import datetime, json, urllib.parse, urllib.request
+          base = "https://api.elections.kalshi.com/trade-api/v2/markets"
+          query = urllib.parse.urlencode({"series_ticker":"KXBTC15M","status":"open","limit":20})
+          req = urllib.request.Request(base+"?"+query, headers={"User-Agent":"BTC-Signal-Desk/1.0","Accept":"application/json"})
+          with urllib.request.urlopen(req, timeout=20) as response:
+              payload = json.load(response)
+          now = datetime.datetime.now(datetime.timezone.utc)
+          candidates = []
+          for market in payload.get("markets", []):
+              close = market.get("close_time")
+              if not close or market.get("status") not in ("active","open"):
+                  continue
+              try:
+                  close_dt = datetime.datetime.fromisoformat(close.replace("Z","+00:00"))
+              except ValueError:
+                  continue
+              if close_dt > now:
+                  candidates.append((close_dt, market))
+          candidates.sort(key=lambda item: item[0])
+          if not candidates:
+              raise RuntimeError("Kalshi returned no active future KXBTC15M contract")
+          snapshot = {
+              "source":"Kalshi public Trade API",
+              "series_ticker":"KXBTC15M",
+              "fetched_at":now.isoformat(),
+              "market":candidates[0][1]
+          }
+          with open("kalshi.json","w",encoding="utf-8") as output:
+              json.dump(snapshot,output,separators=(",",":"))
+          print("Published snapshot for",snapshot["market"]["ticker"])
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
@@ -28,7 +64,3 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
-
-# Rebuild public dashboard after the latest UI update.
-
-# Deploy the latest dashboard fix.
