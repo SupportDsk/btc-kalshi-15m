@@ -30,3 +30,5 @@ jobs:
         uses: actions/deploy-pages@v4
 
 # Rebuild public dashboard after the latest UI update.
+
+# Deploy the latest dashboard fix.
