@@ -31,8 +31,8 @@
 <div class="panel"><div class="row"><b>Signal journal</b><span class="tag" id="journalCount">0 entries</span></div><div class="tablewrap"><table><thead><tr><th>Time</th><th>Signal</th><th>Proxy</th><th>BTC</th><th>15m result</th></tr></thead><tbody id="journal"><tr><td colspan="5" class="muted">No logged signals yet.</td></tr></tbody></table></div><div class="controls"><button class="secondary" id="exportJournal">Export CSV</button><button class="secondary" id="clearJournal">Clear journal</button></div></div>
 </section><aside>
 <div class="panel"><div class="row"><b>Conditional BTC trade plan</b><span class="pill" id="bias">NO TRADE</span></div><div class="levels"><div class="level"><span class="label">Entry trigger</span><b id="entry">—</b></div><div class="level"><span class="label">Invalidation</span><b id="stop">—</b></div><div class="level"><span class="label">Take profit 1</span><b id="tp1">—</b></div><div class="level"><span class="label">Take profit 2</span><b id="tp2">—</b></div></div><div class="note">Wait for a candle close and confirm liquidity. These are BTC reference levels, not Kalshi contract prices. No orders are placed.</div></div>
-<div class="panel"><div class="row"><b>Kalshi 15-minute BTC comparison</b><span class="tag">Manual live quotes</span></div><div class="note">Enter the current executable YES and NO ask prices in cents from the matching open Kalshi BTC 15-minute contract. This public static version does not run a private API proxy.</div><label><span class="label">Market / ticker (optional)</span><input id="marketName" type="text" placeholder="KXBTC15M-…"></label><div class="inputs"><label><span class="label">YES ask (¢)</span><input id="yesInput" type="number" min="1" max="99" placeholder="e.g. 54"></label><label><span class="label">NO ask (¢)</span><input id="noInput" type="number" min="1" max="99" placeholder="e.g. 48"></label></div><div class="controls"><button id="compareKalshi">Compare edge</button><a href="https://kalshi.com/markets" target="_blank" rel="noreferrer" style="color:#91bdff;padding:9px">Open Kalshi ↗</a></div><div class="note" id="kalshiEdge">Enter both ask prices to compare with the heuristic probability score.</div></div>
-<div class="panel"><b>Order book interpretation</b><div class="note" id="bookExplain">Kalshi publishes YES bids and NO bids. YES ask is inferred as 100¢ minus the best NO bid; NO ask is 100¢ minus the best YES bid. Displayed depth is the corresponding top bid quantity.</div></div>
+<div class="panel"><div class="row"><b>Kalshi BTC · live 15-minute contract</b><span class="tag" id="kalshiStatus">Loading snapshot…</span></div><div style="font-size:14px;font-weight:750;margin-top:10px" id="kalshiTitle">Waiting for Kalshi market data</div><div class="note" id="kalshiTicker">Series: KXBTC15M</div><div class="metrics"><div class="metric"><span class="label">YES bid / ask</span><b id="kalshiYes">—</b></div><div class="metric"><span class="label">NO bid / ask</span><b id="kalshiNo">—</b></div><div class="metric"><span class="label">Last trade</span><b id="kalshiLast">—</b></div><div class="metric"><span class="label">Settlement target</span><b id="kalshiStrike">—</b></div></div><div class="metrics"><div class="metric"><span class="label">Closes</span><b id="kalshiClose">—</b></div><div class="metric"><span class="label">Volume</span><b id="kalshiVolume">—</b></div><div class="metric"><span class="label">Open interest</span><b id="kalshiOI">—</b></div><div class="metric"><span class="label">Heuristic YES gap</span><b id="kalshiGap">—</b></div></div><div class="note" id="kalshiEdge">Market snapshot will load automatically.</div><div class="row" style="margin-top:9px"><span class="tag" id="kalshiFetched">Snapshot timestamp: —</span><a href="https://kalshi.com/markets" target="_blank" rel="noreferrer" style="color:#91bdff">Open Kalshi ↗</a></div></div>
+<div class="panel"><b>Kalshi contract reference</b><div class="note">Kalshi BTC 15-minute contracts settle against the contract's stated CF Benchmarks reference, not necessarily Binance BTC/USDT. The YES/NO gap compares an experimental Binance-derived heuristic score with displayed Kalshi quotes; it is not a calibrated probability or a trading recommendation. Market snapshots are refreshed by GitHub Actions about every five minutes and may be delayed.</div></div>
 <div class="panel"><b>Risk controls & data notes</b><div class="note">• Read-only market data; no trading credentials or automatic orders.<br>• Signal probabilities are heuristic scores, not calibrated probabilities.<br>• Backtest is a simple rolling historical check; excludes fees, slippage and execution constraints.<br>• Kalshi quotes are entered manually; confirm the contract settlement terms and live order book.<br>• Market matching is based on market text/ticker and must be checked against the exact settlement terms.<br>• This tool is informational, not financial advice. Never risk money you cannot afford to lose.</div></div>
 </aside></div>
 <div class="foot">Public static dashboard · Binance public spot data · manual Kalshi quotes · journal stored in this browser only. Requires an internet connection. No paid services, API keys, or order permissions used.</div>
@@ -91,6 +91,48 @@ renderJournal();initChart();loadHistory().then(connect).catch(e=>{$('connection'
  // Recompute indicators after candle updates without changing the existing signal engine.
  const observer=new MutationObserver(()=>{});
  setInterval(indicators,3000);market24h();setInterval(market24h,60000);indicators();
+})();
+</script>
+
+<script>
+(async function(){
+ const byId=id=>document.getElementById(id);
+ const cash=n=>'</html>+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+ const cents=x=>Number.isFinite(Number(x))?Math.round(Number(x)*100)+'¢':'—';
+ const compact=n=>Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(Number(n)||0);
+ function updateGap(m){
+  const ask=Number(m.yes_ask_dollars),p=window.currentDeskSignal?.prob;
+  if(!Number.isFinite(ask)||p===undefined){byId('kalshiGap').textContent='—';return}
+  const gap=p-ask*100;
+  byId('kalshiGap').textContent=(gap>=0?'+':'')+gap.toFixed(1)+'¢';
+  byId('kalshiGap').className=gap>=0?'green':'red';
+  byId('kalshiEdge').textContent='Binance heuristic YES score '+p+'% versus Kalshi YES ask '+cents(ask)+'. Difference before fees, slippage and settlement-reference differences; not an expected return.';
+ }
+ async function load(){
+  try{
+   const r=await fetch('./kalshi.json?ts='+Date.now(),{cache:'no-store'});
+   if(!r.ok)throw Error('Snapshot HTTP '+r.status);
+   const d=await r.json(),m=d.market;
+   if(!m)throw Error(d.error||'No active KXBTC15M contract in snapshot');
+   byId('kalshiStatus').textContent='Snapshot available';
+   byId('kalshiTitle').textContent=m.title||'BTC 15-minute contract';
+   byId('kalshiTicker').textContent='Ticker: '+m.ticker+' · Status: '+m.status;
+   byId('kalshiYes').textContent=cents(m.yes_bid_dollars)+' / '+cents(m.yes_ask_dollars);
+   byId('kalshiNo').textContent=cents(m.no_bid_dollars)+' / '+cents(m.no_ask_dollars);
+   byId('kalshiLast').textContent=cents(m.last_price_dollars);
+   byId('kalshiStrike').textContent=m.floor_strike?cash(m.floor_strike):'Pending';
+   byId('kalshiClose').textContent=m.close_time?new Date(m.close_time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
+   byId('kalshiVolume').textContent=compact(m.volume_fp||m.volume);
+   byId('kalshiOI').textContent=compact(m.open_interest_fp||m.open_interest);
+   byId('kalshiFetched').textContent='Snapshot: '+new Date(d.fetched_at).toLocaleString();
+   updateGap(m);
+   window.kalshiCurrentMarket=m;
+  }catch(e){
+   byId('kalshiStatus').textContent='Feed unavailable';
+   byId('kalshiEdge').textContent='Could not load the latest Kalshi snapshot: '+e.message+'. The last successful snapshot may still be cached by GitHub Pages.';
+  }
+ }
+ load();setInterval(load,60000);setInterval(()=>{if(window.kalshiCurrentMarket)updateGap(window.kalshiCurrentMarket)},3000);
 })();
 </script>
 </body></html>
