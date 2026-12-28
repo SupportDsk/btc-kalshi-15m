@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1018">
+  <title>BTC 15m Signal</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0c1018;--panel:#141a25;--line:#242d3c;--muted:#91a0b5;--text:#edf2f8;--green:#65e6ac;--red:#ff7185;--blue:#83aaff;--gold:#f8c66b}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 55% -20%,#202a3e 0,transparent 52%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+    .wrap{max-width:1050px;margin:auto;padding:32px 22px 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border-radius:14px;background:#f7931a;color:#16120c;display:grid;place-items:center;font-size:25px;font-weight:800}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}h1{font-size:22px;letter-spacing:-.04em;margin:0}.topright{display:flex;align-items:center;gap:12px}.live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.dot{width:7px;height:7px;border-radius:50%;background:#66758a}.dot.on{background:var(--green);box-shadow:0 0 12px #65e6ac88}.btn{border:1px solid var(--line);background:#1a2230;color:var(--text);border-radius:10px;padding:10px 13px;font:600 13px inherit;cursor:pointer}.btn:hover{border-color:#53657e;background:#202b3b}.hero{background:linear-gradient(135deg,#182233,#121923 66%);border:1px solid #293447;border-radius:20px;padding:26px;margin-bottom:16px;display:grid;grid-template-columns:1.4fr 1fr;gap:22px;align-items:center}.heroLabel{color:var(--muted);font-size:13px}.price{font-size:clamp(36px,6vw,58px);font-weight:700;letter-spacing:-.06em;margin:2px 0}.change{font-size:13px;color:var(--muted)}.signal{border-left:1px solid #303b4d;padding-left:25px}.sigrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.signal strong{font-size:clamp(31px,4vw,42px);letter-spacing:-.05em}.badge{font-size:12px;padding:5px 9px;border-radius:8px;background:#182d27;color:var(--green)}.badge.down{background:#321d27;color:var(--red)}.track{height:8px;border-radius:9px;background:#2b3442;overflow:hidden;margin:14px 0 8px}.track i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#5b8fff,#65e6ac);border-radius:9px;transition:width .4s}.tracklabels{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.label{color:var(--muted);font-size:12px}.value{font-size:27px;font-weight:650;letter-spacing:-.04em;margin:7px 0 2px}.sub{font-size:12px;color:var(--muted)}.edge{font-weight:650;color:var(--green)}.edge.neg{color:var(--red)}.market{margin-top:15px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.marketHead{display:flex;align-items:center;justify-content:space-between;gap:18px}.marketTitle{font-weight:650}.marketNote{font-size:12px;color:var(--muted);margin-top:4px}.form{display:flex;gap:9px;margin-top:16px}.form input{flex:1;min-width:0;background:#0e141e;color:var(--text);border:1px solid #303b4d;border-radius:9px;padding:11px 12px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}.form input:focus{border-color:var(--blue)}.error{color:var(--gold);font-size:12px;margin-top:12px;min-height:18px}.footer{margin-top:18px;display:flex;justify-content:space-between;gap:12px;color:#75849a;font-size:11px}.notice{margin-top:15px;padding:13px 15px;border-radius:12px;background:#121925;border:1px solid #222e3e;color:#9eabc0;font-size:12px}.notice b{color:#dfe7f3}
+    @media(max-width:700px){.wrap{padding:22px 14px 40px}.top{align-items:flex-start}.hero{grid-template-columns:1fr;padding:21px}.signal{border-left:0;border-top:1px solid #303b4d;padding:17px 0 0}.grid{grid-template-columns:1fr}.card{padding:17px}.topright{align-items:flex-end;flex-direction:column}.marketHead{align-items:flex-start;flex-direction:column}.form{flex-direction:column}.form .btn{width:100%}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="brand"><div class="logo">₿</div><div><div class="eyebrow">Live market monitor</div><h1>BTC 15m Signal</h1></div></div>
+      <div class="topright"><div class="live"><span id="dot" class="dot"></span><span id="status">Connecting…</span></div><button class="btn" id="share">↗ Share view</button></div>
+    </header>
+    <section class="hero">
+      <div><div class="heroLabel">Bitcoin spot · BTC / USDT</div><div class="price" id="price">—</div><div class="change" id="updated">Waiting for live data</div></div>
+      <div class="signal"><div class="heroLabel">Model probability · higher in 15 minutes</div><div class="sigrow"><strong id="prob">—</strong><span class="badge" id="direction">Waiting</span></div><div class="track"><i id="fill"></i></div><div class="tracklabels"><span>Lower</span><span>50% even</span><span>Higher</span></div></div>
+    </section>
+    <section class="grid">
+      <article class="card"><div class="label">Kalshi YES midpoint</div><div class="value" id="kalshi">—</div><div class="sub" id="kalshiSub">Enter a market ticker below</div></article>
+      <article class="card"><div class="label">Model edge vs market</div><div class="value edge" id="edge">—</div><div class="sub">Model probability minus YES midpoint</div></article>
+      <article class="card"><div class="label">Expected 15m move</div><div class="value" id="move">—</div><div class="sub" id="vol">15m realized volatility: —</div></article>
+    </section>
+    <section class="market">
+      <div class="marketHead"><div><div class="marketTitle">Kalshi market</div><div class="marketNote" id="marketTitle">Paste the ticker for the open 15-minute BTC contract you want to compare.</div></div><button class="btn" id="refresh">Refresh now</button></div>
+      <div class="form"><input id="ticker" type="text" placeholder="Kalshi market ticker (example: KXBTC...)" autocomplete="off" spellcheck="false"><button class="btn" id="apply">Use this market</button></div>
+      <div class="error" id="error"></div>
+    </section>
+    <div class="notice"><b>Read-only estimate.</b> The model uses recent one-minute BTC candles with a simple momentum and volatility calculation. It is not trained or calibrated, and it places no orders. Confirm the market rules: YES should represent BTC finishing above its stated reference price. Data is supplied by Binance and Kalshi public endpoints.</div>
+    <footer class="footer"><span>Auto-refresh every 15 seconds</span><span id="clock">—</span></footer>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    let ticker = params.get('ticker') || '';
+    $('ticker').value = ticker;
+    let lastModel = null;
+    function cdf(x){return .5*(1+erf(x/Math.sqrt(2)))}
+    function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))}
+    function pct(x,d=1){return (x*100).toFixed(d)+'%'}
+    function money(x){return '$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+    async function model(){
+      const res=await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=90',{cache:'no-store'});
+      if(!res.ok)throw new Error('BTC feed unavailable ('+res.status+')');
+      const rows=await res.json(), c=rows.map(r=>Number(r[4]));
+      if(c.length<61)throw new Error('Waiting for enough candle history');
+      const ret=n=>Math.log(c.at(-1)/c.at(-1-n));
+      let drift=.5*ret(5)/5+.3*ret(15)/15+.2*ret(60)/60;
+      drift=Math.max(-.0008,Math.min(.0008,drift));
+      const rs=[];for(let i=1;i<c.length;i++)rs.push(Math.log(c[i]/c[i-1]));
+      const last=rs.slice(-60),mean=last.reduce((a,b)=>a+b,0)/last.length;
+      const variance=last.reduce((a,b)=>a+(b-mean)**2,0)/(last.length-1);
+      const sigma=Math.sqrt(Math.max(variance,1e-12)*15), expected=drift*15;
+      return {price:c.at(-1),p:cdf(expected/sigma),move:(Math.exp(expected)-1)*100,vol:sigma*100};
+    }
+    async function market(){
+      if(!ticker){$('kalshi').textContent='—';$('kalshiSub').textContent='Enter a market ticker below';$('marketTitle').textContent='Paste the ticker for the open 15-minute BTC contract you want to compare.';lastModel&&render(lastModel,null);return null}
+      const res=await fetch('https://api.elections.kalshi.com/trade-api/v2/markets/'+encodeURIComponent(ticker),{cache:'no-store'});
+      if(!res.ok)throw new Error('Kalshi market unavailable ('+res.status+'). Check the ticker is exact and the market is active.');
+      const data=await res.json(),m=data.market||data;
+      let bid=m.yes_bid_dollars!=null?Number(m.yes_bid_dollars):Number(m.yes_bid)/100;
+      let ask=m.yes_ask_dollars!=null?Number(m.yes_ask_dollars):Number(m.yes_ask)/100;
+      if(!Number.isFinite(bid)||!Number.isFinite(ask))throw new Error('Kalshi did not return a usable YES bid and ask.');
+      const mid=(bid+ask)/2, title=m.title||m.subtitle||ticker;
+      $('kalshi').textContent=pct(mid);$('kalshiSub').textContent='YES bid '+pct(bid)+' · ask '+pct(ask);
+      $('marketTitle').textContent=title+' · '+ticker;
+      return mid;
+    }
+    function render(m,k){lastModel=m;$('price').textContent=money(m.price);$('prob').textContent=pct(m.p);$('direction').textContent=m.p>=.5?'Higher bias':'Lower bias';$('direction').className='badge'+(m.p<.5?' down':'');$('fill').style.width=(m.p*100)+'%';$('move').textContent=(m.move>=0?'+':'')+m.move.toFixed(3)+'%';$('vol').textContent='15m realized volatility: '+m.vol.toFixed(3)+'%';if(k!=null){const e=m.p-k;$('edge').textContent=(e>=0?'+':'')+pct(e);$('edge').className='value edge'+(e<0?' neg':'')}else{$('edge').textContent='—';$('edge').className='value edge'}$('updated').textContent='Updated '+new Date().toLocaleTimeString()+' · estimates next 15 minutes';$('clock').textContent=new Date().toLocaleString()}
+    async function refresh(){const errors=[];try{const m=await model();let k=null;try{k=await market()}catch(e){errors.push(e.message)}render(m,k);$('dot').className='dot on';$('status').textContent='Live data'}catch(e){errors.push(e.message);$('dot').className='dot';$('status').textContent='Feed issue'}$('error').textContent=errors.join(' · ')}
+    $('apply').onclick=()=>{ticker=$('ticker').value.trim();const u=new URL(location.href);ticker?u.searchParams.set('ticker',ticker):u.searchParams.delete('ticker');history.replaceState({},'',u);$('error').textContent='';refresh()};
+    $('ticker').addEventListener('keydown',e=>{if(e.key==='Enter')$('apply').click()});
+    $('refresh').onclick=refresh;
+    $('share').onclick=async()=>{const u=new URL(location.href);ticker?u.searchParams.set('ticker',ticker):u.searchParams.delete('ticker');try{await navigator.clipboard.writeText(u.toString());$('share').textContent='✓ Link copied';setTimeout(()=>$('share').textContent='↗ Share view',1800)}catch{$('share').textContent=u.toString();}};
+    refresh();setInterval(refresh,15000);
+  </script>
+</body>
+</html>
