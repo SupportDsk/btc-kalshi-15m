@@ -8,6 +8,24 @@
 <div class="grid"><section>
 <div class="panel"><div class="hero"><div><div class="label">Bitcoin · BTC/USDT</div><div class="price" id="price">—</div><div class="sub" id="updated">Waiting for live quote</div></div><div style="text-align:right"><div class="label">Current 15-minute candle</div><b id="window">—</b><div class="sub" id="countdown">—</div></div></div><div id="chart" class="chart"></div>
 <div class="metrics"><div class="metric"><span class="label">1m momentum</span><b id="mom1">—</b></div><div class="metric"><span class="label">5m momentum</span><b id="mom5">—</b></div><div class="metric"><span class="label">15m momentum</span><b id="mom15">—</b></div><div class="metric"><span class="label">Bid / ask spread</span><b id="spread">—</b></div></div></div>
+<div class="panel"><div class="row"><b>Market overview</b><span class="tag" id="marketUpdated">Loading 24h statistics…</span></div>
+<div class="metrics">
+<div class="metric"><span class="label">24h change</span><b id="dayChange">—</b></div>
+<div class="metric"><span class="label">24h high</span><b id="dayHigh">—</b></div>
+<div class="metric"><span class="label">24h low</span><b id="dayLow">—</b></div>
+<div class="metric"><span class="label">24h quote volume</span><b id="dayVolume">—</b></div>
+</div>
+<div class="note" id="marketContext">24-hour Binance spot statistics provide broader context; they are separate from the 15-minute signal.</div></div>
+<div class="panel"><div class="row"><b>Technical indicators</b><span class="tag">Calculated from 1-minute candles</span></div>
+<div class="metrics">
+<div class="metric"><span class="label">RSI (14)</span><b id="rsi14">—</b></div>
+<div class="metric"><span class="label">EMA (9)</span><b id="ema9">—</b></div>
+<div class="metric"><span class="label">EMA (21)</span><b id="ema21">—</b></div>
+<div class="metric"><span class="label">VWAP (rolling)</span><b id="vwap">—</b></div>
+<div class="metric"><span class="label">ATR (14) %</span><b id="atr14">—</b></div>
+<div class="metric"><span class="label">Latest 1m volume</span><b id="lastVol">—</b></div>
+</div>
+<div class="note" id="indicatorContext">Indicators populate when enough candle data is available. RSI is a momentum measure; EMA and VWAP are reference levels; ATR estimates recent range, not a guaranteed stop distance.</div></div>
 <div class="panel"><div class="row"><b>Signal engine</b><span class="tag">Transparent heuristic · experimental</span></div><div class="signal gold" id="signal">COLLECTING DATA</div><div class="row"><span class="muted">UP probability proxy</span><b id="prob">50%</b></div><div class="bar"><i id="probbar" style="width:50%"></i></div><div class="row"><span class="muted">DOWN probability proxy</span><b id="downprob">50%</b></div><div class="note" id="reason">Waiting for candle history and order-flow context.</div><div class="controls"><button id="notify">Enable signal alerts</button><button class="secondary" id="journalNow">Log current signal</button></div></div>
 <div class="panel"><div class="row"><b>Rolling 15-minute forward test</b><span class="tag">Historical candles · no fees</span></div><div class="stats"><div class="stat"><span class="label">Directional accuracy</span><b id="btAcc">—</b></div><div class="stat"><span class="label">Qualified signals</span><b id="btN">—</b></div><div class="stat"><span class="label">Average forward move</span><b id="btMove">—</b></div><div class="stat"><span class="label">History loaded</span><b id="btBars">—</b></div></div><div class="note" id="btNote">Waiting for enough 1-minute candles. This is a simple historical diagnostic, not a validated strategy or a prediction of future results.</div></div>
 <div class="panel"><div class="row"><b>Signal journal</b><span class="tag" id="journalCount">0 entries</span></div><div class="tablewrap"><table><thead><tr><th>Time</th><th>Signal</th><th>Proxy</th><th>BTC</th><th>15m result</th></tr></thead><tbody id="journal"><tr><td colspan="5" class="muted">No logged signals yet.</td></tr></tbody></table></div><div class="controls"><button class="secondary" id="exportJournal">Export CSV</button><button class="secondary" id="clearJournal">Clear journal</button></div></div>
@@ -36,4 +54,43 @@ $('notify').onclick=async()=>{if(!('Notification'in window)){$('notify').textCon
 let previousSignal='';setInterval(()=>{const s=window.currentDeskSignal;if(s&&s.dir!=='NO TRADE'&&s.dir!==previousSignal&&Notification.permission==='granted'){new Notification('BTC Signal Desk: '+s.dir,{body:'Heuristic score '+s.prob+'% · BTC $'+fmt(s.price)})}if(s)previousSignal=s.dir},3000);
 $('compareKalshi').onclick=()=>{const y=+$('yesInput').value,no=+$('noInput').value;if(!(y>0&&y<100&&no>0&&no<100)){$('kalshiEdge').textContent='Enter both ask prices between 1 and 99 cents.';return}const p=window.currentDeskSignal?.prob??50,ye=p-y,ne=(100-p)-no;$('kalshiEdge').innerHTML='Heuristic YES gap: <b class="'+(ye>0?'green':'red')+'">'+ye.toFixed(1)+'¢</b> · NO gap: <b class="'+(ne>0?'green':'red')+'">'+ne.toFixed(1)+'¢</b><br>Before fees, slippage and settlement differences; not a trade recommendation.'};
 renderJournal();initChart();loadHistory().then(connect).catch(e=>{$('connection').textContent=e.message;$('dot').style.background='var(--red)';connect()});windowClock();setInterval(windowClock,1000);
-</script></body></html>
+</script>
+<script>
+(async function(){
+ const el=id=>document.getElementById(id);
+ const money=n=>'</html>+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+ const compact=n=>Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n);
+ const ema=(vals,period)=>{if(!vals.length)return NaN;const k=2/(period+1);let v=vals[0];for(let i=1;i<vals.length;i++)v=vals[i]*k+v*(1-k);return v};
+ const set=(id,value,cls)=>{const x=el(id);if(x){x.textContent=value;if(cls)x.className=cls}};
+ function indicators(){
+  if(!Array.isArray(candles)||candles.length<22)return;
+  const cs=candles.map(x=>x.close),last=candles[candles.length-1],e9=ema(cs.slice(-60),9),e21=ema(cs.slice(-100),21);
+  let gains=0,losses=0;for(let i=cs.length-14;i<cs.length;i++){const d=cs[i]-cs[i-1];if(d>0)gains+=d;else losses-=d}
+  const rs=losses===0?100:gains/losses,rsi=100-(100/(1+rs));
+  const typical=candles.slice(-60),vol=typical.reduce((s,c)=>s+c.volume,0),vw=vol?typical.reduce((s,c)=>s+((c.high+c.low+c.close)/3)*c.volume,0)/vol:NaN;
+  const ranges=[];for(let i=Math.max(1,candles.length-14);i<candles.length;i++){const c=candles[i],p=candles[i-1].close;ranges.push(Math.max(c.high-c.low,Math.abs(c.high-p),Math.abs(c.low-p)))}
+  const atr=ranges.reduce((a,b)=>a+b,0)/ranges.length;
+  const avgVol=candles.slice(-21,-1).reduce((s,c)=>s+c.volume,0)/Math.max(1,candles.slice(-21,-1).length);
+  set('rsi14',rsi.toFixed(1),rsi>=70?'red':rsi<=30?'green':'');
+  set('ema9',money(e9),last.close>=e9?'green':'red');set('ema21',money(e21),last.close>=e21?'green':'red');
+  set('vwap',Number.isFinite(vw)?money(vw):'—',last.close>=vw?'green':'red');
+  set('atr14',(atr/last.close*100).toFixed(3)+'%');set('lastVol',compact(last.volume));
+  set('indicatorContext','RSI '+(rsi>=70?'is elevated':rsi<=30?'is depressed':'is in its middle range')+'. Price is '+(last.close>=e9?'above':'below')+' EMA 9 and '+(last.close>=e21?'above':'below')+' EMA 21; rolling VWAP uses the latest 60 one-minute candles. Recent volume is '+(avgVol? (last.volume/avgVol).toFixed(2)+'×':'not yet comparable')+' its 20-candle average.');
+ }
+ async function market24h(){
+  try{
+   const r=await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+   const d=await r.json(),change=Number(d.priceChangePercent);
+   set('dayChange',(change>=0?'+':'')+change.toFixed(2)+'%',change>=0?'green':'red');
+   set('dayHigh',money(d.highPrice));set('dayLow',money(d.lowPrice));set('dayVolume','</html>+compact(Number(d.quoteVolume)));
+   set('marketUpdated','Updated '+new Date().toLocaleTimeString());
+   set('marketContext','24h range: '+money(d.lowPrice)+' to '+money(d.highPrice)+'. Last price '+money(d.lastPrice)+'. Quote volume is approximate USDT turnover on Binance spot, not total BTC market volume.');
+  }catch(e){set('marketUpdated','24h feed unavailable');set('marketContext','Could not load Binance 24-hour statistics: '+e.message+'. Live 1-minute candles may still be available.')}
+ }
+ const originalCalc=window.calc;
+ // Recompute indicators after candle updates without changing the existing signal engine.
+ const observer=new MutationObserver(()=>{});
+ setInterval(indicators,3000);market24h();setInterval(market24h,60000);indicators();
+})();
+</script>
+</body></html>
